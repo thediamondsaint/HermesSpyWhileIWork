@@ -57,6 +57,11 @@ start:
     call copy_cstr_to_rdi
     lea rsi, [str_respname]
     call copy_cstr_to_rdi
+    lea rdi, [log_path]
+    lea rsi, [dir_path]
+    call copy_cstr_to_rdi
+    lea rsi, [str_logname]
+    call copy_cstr_to_rdi
 
     ; ---- read config ----
     invoke GetPrivateProfileStringA, addr sec_irc, addr key_server, addr def_server, addr cfg_server, 255, addr ini_path
@@ -434,6 +439,7 @@ handle_line:
     inc rsi
     jmp .tgt
 .tgtend:
+    mov [chan_end_ptr], rsi
     cmp byte [rbp], '#'
     jne .done
     inc rsi
@@ -479,6 +485,19 @@ handle_line:
     inc rdi
     mov byte [rdi], ' '
     inc rdi
+    ; channel name
+    mov rsi, rbp
+.chanfmt:
+    cmp rsi, [chan_end_ptr]
+    jae .chanfmtend
+    mov al, [rsi]
+    mov [rdi], al
+    inc rdi
+    inc rsi
+    jmp .chanfmt
+.chanfmtend:
+    mov byte [rdi], ' '
+    inc rdi
     mov byte [rdi], '<'
     inc rdi
     ; nick
@@ -517,10 +536,22 @@ handle_line:
 .txend:
     mov byte [rdi], 10
     inc rdi
+    lea rax, [fmtbuf]
+    mov rcx, rdi
+    sub rcx, rax
+    mov [fmt_len], rcx
+    ; append to channel_log.txt (ignored if file cannot be opened)
+    invoke CreateFileA, addr log_path, 4, 3, 0, 4, FILE_ATTRIBUTE_NORMAL, 0
+    cmp rax, -1
+    je .skip_file
+    mov [hFile], rax
+    mov r8, [fmt_len]
+    invoke WriteFile, [hFile], addr fmtbuf, r8, addr written, 0
+    invoke CloseHandle, [hFile]
+.skip_file:
     ; append fmtbuf to transcript
     lea rsi, [fmtbuf]
-    lea rdx, [rdi]
-    sub rdx, rsi            ; len
+    mov rdx, [fmt_len]
     ; trim if needed
     mov rax, [trans_len]
     add rax, rdx
@@ -1283,6 +1314,8 @@ joined_flag rb 1
 trans_len dq 0
 rxacc_len dq 0
 req_len dq 0
+chan_end_ptr dq 0
+fmt_len dq 0
 
 ; handles/data
 hInRead dq 0
@@ -1312,6 +1345,7 @@ dir_path rb 260
 ini_path rb 512
 req_path rb 512
 resp_path rb 512
+log_path rb 512
 
 ; buffers
 rxbuf rb 4096
@@ -1334,6 +1368,7 @@ str_cfgname db 'config.ini',0
 str_nul db 'NUL',0
 str_reqname db 'summary_request.json',0
 str_respname db 'summary_response.json',0
+str_logname db 'channel_log.txt',0
 str_zero db ' 0 * :',0
 str_nick db 'NICK ',0
 str_user db 'USER ',0
