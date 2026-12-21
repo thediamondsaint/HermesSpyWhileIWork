@@ -452,6 +452,7 @@ handle_line:
     jne .done
     inc rsi
     mov r12, rsi            ; text
+    mov [cur_text_ptr], r12
     ; ignore CTCP / ACTION control lines
     cmp byte [r12], 1
     je .done
@@ -1167,17 +1168,17 @@ check_mention:
     call is_self_nick
     test eax, eax
     jnz .done
-    mov rcx, r12
+    mov rcx, [cur_text_ptr]
     lea rdx, [trig_lower]
     call str_find_ci
     test eax, eax
     jnz .hit
-    mov rcx, r12
+    mov rcx, [cur_text_ptr]
     lea rdx, [trig_mixed]
     call str_find_ci
     test eax, eax
     jnz .hit
-    mov rcx, r12
+    mov rcx, [cur_text_ptr]
     lea rdx, [trig_nick]
     call str_find_ci
     test eax, eax
@@ -1641,6 +1642,7 @@ rxacc_len dq 0
 req_len dq 0
 chan_end_ptr dq 0
 fmt_len dq 0
+cur_text_ptr dq 0
 
 ; handles/data
 hInRead dq 0
