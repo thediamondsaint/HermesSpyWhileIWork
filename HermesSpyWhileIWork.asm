@@ -1187,6 +1187,23 @@ check_mention:
     lea rdx, [fmtbuf]
     mov r8, [fmt_len]
     call append_file
+    ; only answer in #dev
+    mov rcx, [chan_end_ptr]
+    sub rcx, rbp
+    cmp rcx, 4
+    jne .done
+    mov al, [rbp+1]
+    or al, 20h
+    cmp al, 'd'
+    jne .done
+    mov al, [rbp+2]
+    or al, 20h
+    cmp al, 'e'
+    jne .done
+    mov al, [rbp+3]
+    or al, 20h
+    cmp al, 'v'
+    jne .done
     ; build request
     lea r12, [reqbuf]
     lea rcx, [json_head1]
