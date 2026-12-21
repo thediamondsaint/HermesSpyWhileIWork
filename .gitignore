@@ -1,0 +1,7 @@
+config.ini
+*.log
+summary_request.json
+summary_response.json
+FASM.EXE
+fasm.exe
+HermesSpyWhileIWork.exe
