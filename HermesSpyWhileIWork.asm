@@ -82,6 +82,8 @@ start:
     invoke GetPrivateProfileStringA, addr sec_ai, addr key_apikey, addr str_empty, addr cfg_apikey, 255, addr ini_path
     invoke GetPrivateProfileIntA, addr sec_irc, addr key_port, 6697, addr ini_path
     mov [cfg_port], eax
+    invoke GetPrivateProfileIntA, addr sec_irc, addr key_quiet, 0, addr ini_path
+    mov [cfg_quiet], eax
     invoke GetPrivateProfileIntA, addr sec_ai, addr key_interval, 10800, addr ini_path
     mov ecx, eax
     cdq
@@ -800,6 +802,11 @@ summarize:
     sub rsp, 32
     cmp qword [trans_len], 0
     je .ret
+    cmp dword [cfg_quiet], 0
+    je .not_quiet
+    mov qword [trans_len], 0
+    jmp .ret
+.not_quiet:
     lea rcx, [log_sum]
     call log_cstr
     ; build JSON request
@@ -1188,6 +1195,8 @@ check_mention:
     lea rdx, [fmtbuf]
     mov r8, [fmt_len]
     call append_file
+    cmp dword [cfg_quiet], 0
+    jne .done
     ; only answer in #dev
     mov rcx, [chan_end_ptr]
     sub rcx, rbp
@@ -1633,6 +1642,7 @@ cfg_model rb 128
 cfg_envname rb 64
 cfg_apikey rb 256
 cfg_port rd 6697
+cfg_quiet rd 0
 interval_ms dq 10800000
 next_summary dq 0
 join_deadline dq 0
@@ -1742,6 +1752,7 @@ key_model db 'model',0
 key_env db 'api_key_env',0
 key_apikey db 'api_key',0
 key_interval db 'interval_seconds',0
+key_quiet db 'quiet',0
 
 sub_001 db ' 001 ',0
 sub_identified db 'You are now identified',0
