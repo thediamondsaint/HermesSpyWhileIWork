@@ -180,7 +180,7 @@ main_loop:
     invoke TerminateProcess, [hProc], 1
     invoke CloseHandle, [hProc]
     invoke CloseHandle, [hThread]
-    invoke Sleep, 5000
+    invoke Sleep, 30000
     call spawn_openssl
     test eax, eax
     jz fatal
