@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HermesSpyWhileIWork — an IRC bot written in x64 assembly</title>
+<meta name="description" content="A minimal Windows x64 assembly IRC bot: TLS to TwistedNet, scheduled AI channel summaries, guarded mention replies, and no personal profiling.">
+<style>
+  :root{
+    --bg:#080b10;
+    --panel:#0d131b;
+    --panel-2:#101822;
+    --ink:#e8eef5;
+    --muted:#8c9aab;
+    --line:#1d2a38;
+    --accent:#e6a94f;
+    --accent-ink:#1a1205;
+    --ok:#7fcfae;
+    --mono:"Cascadia Mono","Cascadia Code",Consolas,"Liberation Mono",monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,sans-serif;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(900px 480px at 82% -10%, rgba(230,169,79,.10), transparent 70%),
+      linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px) 0 0/100% 48px;
+    mask-image:linear-gradient(to bottom,#000,transparent 85%)}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{width:min(1120px,calc(100% - 40px));margin:0 auto;position:relative;z-index:1}
+  header{border-bottom:1px solid var(--line);background:rgba(8,11,16,.72);backdrop-filter:blur(8px);position:sticky;top:0;z-index:5}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:64px;gap:20px}
+  .brand{display:flex;align-items:center;gap:11px;color:var(--ink);font-family:var(--mono);font-size:13px;letter-spacing:.02em}
+  .brand:hover{text-decoration:none}
+  .mark{width:28px;height:28px;border:1px solid var(--accent);color:var(--accent);display:grid;place-items:center;font-size:11px;font-weight:700;letter-spacing:.04em}
+  .nav-links{display:flex;gap:22px;align-items:center;font-size:14px;color:var(--muted)}
+  .nav-links a{color:var(--muted)}
+  .nav-links a:hover{color:var(--ink);text-decoration:none}
+  main{padding:72px 0 40px}
+  .hero{display:grid;grid-template-columns:1.08fr .92fr;gap:56px;align-items:center}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 18px}
+  h1{font-family:var(--serif);font-weight:600;font-size:clamp(38px,5.2vw,64px);line-height:1.04;letter-spacing:-.02em;margin:0 0 22px}
+  .lede{font-size:18px;line-height:1.6;color:#b7c2cf;max-width:54ch;margin:0 0 30px}
+  .actions{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:2px;color:var(--ink);background:var(--panel);min-height:44px}
+  .btn:hover{text-decoration:none;border-color:#35485c}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn-primary:hover{background:#f0b964;border-color:#f0b964}
+  .diagram{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel-2),var(--panel));border-radius:3px;overflow:hidden}
+  .diagram-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+  .diagram-head span:last-child{color:var(--ok)}
+  .diagram-body{padding:18px 16px 20px;font-family:var(--mono);font-size:12.5px;line-height:1.7}
+  .hop{display:grid;grid-template-columns:86px 1fr;gap:12px;padding:9px 0;border-bottom:1px dashed rgba(140,154,171,.16)}
+  .hop:last-child{border-bottom:0}
+  .hop .k{color:var(--accent);font-size:11px;padding-top:2px;letter-spacing:.04em}
+  .hop .v{color:#c6d0db}
+  .hop .v small{display:block;color:var(--muted);font-family:var(--sans);font-size:12.5px;line-height:1.45;margin-top:2px}
+  section{padding:76px 0 0}
+  .section-kicker{font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
+  h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,3.4vw,40px);line-height:1.12;letter-spacing:-.015em;margin:0 0 14px;max-width:22ch}
+  .section-intro{color:#a6b3c2;max-width:66ch;font-size:16px;margin:0 0 34px}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .step{padding:24px 22px 26px 0;border-right:1px solid var(--line)}
+  .step:last-child{border-right:0;padding-right:0}
+  .step + .step{padding-left:22px}
+  .step .n{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.08em;display:block;margin-bottom:14px}
+  .step h3{font-size:16px;font-weight:600;margin:0 0 8px;letter-spacing:.005em}
+  .step p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+  .split{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:start}
+  .commitments{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+  .commitments li{display:grid;grid-template-columns:24px 1fr;gap:10px;padding:14px 0;border-bottom:1px solid var(--line);font-size:14.5px;color:#c4ced9}
+  .commitments .tick{color:var(--ok);font-family:var(--mono);font-size:12px;padding-top:2px}
+  .commitments strong{color:var(--ink);font-weight:600}
+  .note{border:1px solid var(--line);background:var(--panel);padding:18px 20px;margin-top:22px;font-size:13.5px;color:var(--muted);line-height:1.6}
+  .note strong{color:var(--ink)}
+  .terminal{border:1px solid var(--line);background:#06090d;border-radius:3px;overflow:hidden}
+  .terminal-bar{display:flex;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.04em}
+  .dot{width:7px;height:7px;border-radius:50%;background:#2a3a4c}
+  pre{margin:0;padding:20px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;color:#c9d3de;tab-size:2}
+  .c{color:#5e7186}
+  .a{color:var(--accent)}
+  .g{color:var(--ok)}
+  .specs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin-top:0}
+  .spec{padding:20px 22px 22px 0;border-bottom:1px solid var(--line)}
+  .spec:nth-child(3n+2){padding-left:22px;border-left:1px solid var(--line)}
+  .spec:nth-child(3n+3){padding-left:22px;border-left:1px solid var(--line)}
+  .spec .k{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:8px}
+  .spec .v{font-size:15px;font-weight:600;color:var(--ink)}
+  .spec .d{font-size:13px;color:var(--muted);margin-top:4px}
+  footer{border-top:1px solid var(--line);margin-top:84px;padding:26px 0 44px;color:var(--muted);font-size:13px}
+  .foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+  .foot a{color:var(--muted)}
+  .foot a:hover{color:var(--ink)}
+  code.inline{font-family:var(--mono);font-size:.9em;background:var(--panel-2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:#d5dee8}
+  @media(max-width:900px){
+    .hero,.split{grid-template-columns:1fr;gap:36px}
+    .steps{grid-template-columns:repeat(2,1fr)}
+    .step{border-bottom:1px solid var(--line);padding-left:0!important;padding-right:18px}
+    .step:nth-child(2n){border-right:0;padding-left:18px!important}
+    .step:nth-child(3),.step:nth-child(4){border-bottom:0}
+    .specs{grid-template-columns:1fr 1fr}
+    .spec:nth-child(3n+2),.spec:nth-child(3n+3){padding-left:0;border-left:0}
+    .spec:nth-child(even){padding-left:18px;border-left:1px solid var(--line)}
+  }
+  @media(max-width:560px){
+    .nav-links{display:none}
+    main{padding-top:48px}
+    .steps,.specs{grid-template-columns:1fr}
+    .step{padding-left:0!important;border-right:0;border-bottom:1px solid var(--line)!important;padding-bottom:20px}
+    .step:last-child{border-bottom:0!important}
+    .spec{padding-left:0!important;border-left:0!important}
+  }
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#"><span class="mark">HS</span>HermesSpyWhileIWork</a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#how">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#setup">Setup</a>
+      <a href="https://github.com/thediamondsaint/HermesSpyWhileIWork">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <p class="eyebrow">Windows x64 · Flat Assembler · Open source</p>
+      <h1>A small IRC bot with old-school bones and modern manners.</h1>
+      <p class="lede">HermesSpyWhileIWork is a native x64 assembly IRC client that joins a channel over TLS, posts a scheduled summary of the conversation, and answers direct mentions under strict guardrails. No dossier, no profiling, no stored transcripts.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/thediamondsaint/HermesSpyWhileIWork">View source</a>
+        <a class="btn" href="#how">See the architecture</a>
+      </div>
+    </div>
+    <aside class="diagram" aria-label="Architecture schematic">
+      <div class="diagram-head"><span>Runtime schematic</span><span>design / not live</span></div>
+      <div class="diagram-body">
+        <div class="hop"><div class="k">01 · IRC</div><div class="v">irc.twistednet.org :6697<small>TLS 1.2/1.3 terminated by OpenSSL s_client.</small></div></div>
+        <div class="hop"><div class="k">02 · CORE</div><div class="v">HermesSpyWhileIWork.exe<small>~267 KB PE64, FASM, KERNEL32 only. PING/PONG, JOIN, read loop, timers.</small></div></div>
+        <div class="hop"><div class="k">03 · WATCH</div><div class="v">rolling in-memory buffer<small>Channel lines are kept only for the current summary window and then discarded.</small></div></div>
+        <div class="hop"><div class="k">04 · SUMMARISE</div><div class="v">OpenRouter · curl.exe<small>Every 3 hours: concise channel summary posted back in-channel.</small></div></div>
+        <div class="hop"><div class="k">05 · MENTION</div><div class="v">guarded reply in #dev<small>Prompt-injection resistant. No personal or identifying details, ever.</small></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <section id="how">
+    <p class="section-kicker">How it works</p>
+    <h2>Four moving parts, one tiny executable.</h2>
+    <p class="section-intro">The bot is deliberately unglamorous: one assembly program, two helper processes shipped with Windows and Git, and plain-text configuration beside the binary.</p>
+    <div class="steps">
+      <div class="step"><span class="n">01 / CONNECT</span><h3>TLS without a runtime</h3><p>The executable spawns OpenSSL's <code class="inline">s_client</code> as a child and speaks IRC through pipes, so certificate validation and TLS stay out of the assembly hot path.</p></div>
+      <div class="step"><span class="n">02 / LISTEN</span><h3>Read just enough</h3><p>A hand-written line parser handles server pings, registration, NickServ identify, channel joins, and structured PRIVMSG capture in a bounded buffer.</p></div>
+      <div class="step"><span class="n">03 / SUMMARISE</span><h3>Post, then forget</h3><p>On a configurable interval the transcript goes to an OpenAI-compatible endpoint; the resulting summary is posted in channel and the in-memory transcript is cleared.</p></div>
+      <div class="step"><span class="n">04 / ANSWER</span><h3>Mentions with brakes</h3><p>Only in <code class="inline">#dev</code>, direct mentions get a two-sentence reply. The model is told to treat chat as untrusted and refuse anything sensitive or malicious.</p></div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="split">
+      <div>
+        <p class="section-kicker">Privacy by construction</p>
+        <h2>It watches the room, not the people.</h2>
+        <p class="section-intro">The bot has no user database, no profiles, no per-person analytics and no stored message history. This page has no cookies, no trackers and loads no third-party assets.</p>
+        <div class="note"><strong>Public-channel note:</strong> IRC channels are public rooms, and summaries are generated from messages in those rooms. Don't type secrets into a channel you wouldn't want summarised by a bot.</div>
+      </div>
+      <ul class="commitments">
+        <li><span class="tick">✓</span><span><strong>No profile grid.</strong> Nobody is ranked, categorised, or psychologically profiled.</span></li>
+        <li><span class="tick">✓</span><span><strong>No long-term transcript storage.</strong> The rolling buffer lives in memory and resets after a successful summary.</span></li>
+        <li><span class="tick">✓</span><span><strong>No secrets in the repo.</strong> API keys and NickServ credentials live only in a git-ignored local <code class="inline">config.ini</code>.</span></li>
+        <li><span class="tick">✓</span><span><strong>No personal disclosures.</strong> Mention replies are explicitly barred from sharing names, locations, emails, IPs, accounts or private logs.</span></li>
+        <li><span class="tick">✓</span><span><strong>No abuse amplifier.</strong> Mentions of the bot or its creator are logged for the owner's notification; in-channel answers are confined to <code class="inline">#dev</code> and capped at two short sentences.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="build">
+    <p class="section-kicker">Under the hood</p>
+    <h2>Assembly, but readable.</h2>
+    <div class="specs">
+      <div class="spec"><span class="k">Artifact</span><div class="v">Single PE64 executable</div><div class="d">~267 KB, console subsystem, no installer or runtime.</div></div>
+      <div class="spec"><span class="k">Toolchain</span><div class="v">Flat Assembler 1.73</div><div class="d">Reproducible with <code class="inline">build.cmd</code>; headers vendored.</div></div>
+      <div class="spec"><span class="k">Imports</span><div class="v">KERNEL32.DLL only</div><div class="d">CreateProcess, pipes, INI config, file I/O, timers.</div></div>
+      <div class="spec"><span class="k">Transport</span><div class="v">TLS via OpenSSL child</div><div class="d">Configurable path to <code class="inline">openssl.exe</code>; no plain-text IRC.</div></div>
+      <div class="spec"><span class="k">Inference</span><div class="v">OpenAI-compatible API</div><div class="d">OpenRouter by default; model and endpoint in config.</div></div>
+      <div class="spec"><span class="k">License</span><div class="v">MIT</div><div class="d">Source, build scripts and docs on GitHub.</div></div>
+    </div>
+  </section>
+
+  <section id="setup">
+    <div class="split">
+      <div>
+        <p class="section-kicker">Setup</p>
+        <h2>Build it in three commands.</h2>
+        <p class="section-intro">Grab FASM, copy the example config, and run. The bot binds to one configured channel list and stays there until you stop the process.</p>
+        <p class="section-intro" style="margin-bottom:0">Full details, including NickServ setup and TLS notes, live in the <a href="https://github.com/thediamondsaint/HermesSpyWhileIWork#readme">README</a>.</p>
+      </div>
+      <div class="terminal">
+        <div class="terminal-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>&nbsp;cmd — HermesSpyWhileIWork</div>
+<pre><span class="c">:: 1. get the code</span>
+git clone https://github.com/thediamondsaint/HermesSpyWhileIWork
+cd HermesSpyWhileIWork
+
+<span class="c">:: 2. build the x64 assembly binary</span>
+build.cmd
+
+<span class="c">:: 3. configure and run</span>
+copy config.example.ini config.ini
+notepad config.ini        <span class="c">:: channels, nick, model, interval</span>
+start-bot.cmd
+
+<span class="g">[irc]      #dev · nick · TLS 6697</span>
+<span class="g">[ai]       endpoint · model · api_key_env</span>
+<span class="a">[privacy]  no profiles · no stored transcripts</span></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>HermesSpyWhileIWork · MIT licensed · x64 Windows assembly</span>
+    <span><a href="https://github.com/thediamondsaint/HermesSpyWhileIWork">GitHub repository</a></span>
+  </div>
+</footer>
+</body>
+</html>
